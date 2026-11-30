@@ -259,7 +259,7 @@ bash dump-lb-config.sh
 
 ## Shared-services — Influx + Grafana (optional monitoring)
 
-Target versions: **InfluxDB OSS 1.13.1** (keep `/write?db=mamori`) and **Grafana Enterprise 13.2.3**.
+Target versions: **InfluxDB OSS 1.13.1** (keep `/write?db=mamori`) and **Grafana Enterprise 13.2.5**.
 
 Install InfluxDB and Grafana on the **same shared-services** host (see historical media steps in older HA notes, or Mamori support). Then on an app node:
 
@@ -284,7 +284,7 @@ sudo ./upgrade-shared-monitoring.sh                   # both
 
 # Air-gapped host: same profile, no download. Build the tarball on a
 # connected machine with media/monitoring-get-media.sh, then:
-# sudo ./upgrade-shared-monitoring.sh --media=/path/to/mamori-monitoring-grafana-13.2.3-influxdb-1.13.1-linux-amd64.tgz
+# sudo ./upgrade-shared-monitoring.sh --media=/path/to/mamori-monitoring-grafana-13.2.5-influxdb-1.13.1-linux-amd64.tgz
 
 # Optional: explicit profile path
 # sudo ./upgrade-shared-monitoring.sh --verify --config /var/lib/mamori/monitoring-upgrade.env

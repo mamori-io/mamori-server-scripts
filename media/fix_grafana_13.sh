@@ -292,12 +292,12 @@ restore_packaged_defaults() {
     fi
     echo "Restoring Grafana 13 packaged defaults.ini (DM had overwritten it with an older template) ..."
     tmp="$(mktemp)"
-    if curl -fsSL --max-time 30 -o "$tmp" "https://raw.githubusercontent.com/grafana/grafana/v13.2.3/conf/defaults.ini"; then
+    if curl -fsSL --max-time 30 -o "$tmp" "https://raw.githubusercontent.com/grafana/grafana/v13.2.5/conf/defaults.ini"; then
         $DOCKER exec "$CONTAINER" cp -a "${GRAFANA_HOME}/conf/defaults.ini" "${GRAFANA_HOME}/conf/defaults.ini.dm.bak" || true
         $DOCKER cp "$tmp" "${CONTAINER}:${GRAFANA_HOME}/conf/defaults.ini"
-        echo "defaults.ini restored from Grafana v13.2.3"
+        echo "defaults.ini restored from Grafana v13.2.5"
     else
-        echo "WARNING: could not download Grafana 13.2.3 defaults.ini; custom.ini overlays only." >&2
+        echo "WARNING: could not download Grafana 13.2.5 defaults.ini; custom.ini overlays only." >&2
     fi
     rm -f "$tmp"
 }

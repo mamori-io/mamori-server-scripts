@@ -112,21 +112,47 @@ echo "$PGPASSWORD" > /tmp/pgpassword.txt
 chown postgres:postgres /tmp/pgpassword.txt
 chmod 600 /tmp/pgpassword.txt
 
+# pg_upgrade requires the new cluster to match the old cluster's data-checksum setting.
+checksum_ver="$("${PGBINOLD}/pg_controldata" "$PGDATAOLD" 2>/dev/null \
+    | awk -F': ' '/Data page checksum version/{print $2}' | tr -d '[:space:]')"
+INITDB_CHECKSUM_ARGS=(--no-data-checksums)
+if [[ -n "$checksum_ver" && "$checksum_ver" != "0" ]]; then
+    INITDB_CHECKSUM_ARGS=(--data-checksums)
+fi
+echo "Old cluster data page checksum version: ${checksum_ver:-unknown}; initdb ${INITDB_CHECKSUM_ARGS[*]}"
+
 echo "Initializing new Postgres ${PG_VERSION} cluster..."
 runuser -u postgres -- "${PGBINNEW}/initdb" \
-    -D "$PGDATANEW" -A md5 --pwfile=/tmp/pgpassword.txt
+    -D "$PGDATANEW" -A md5 --pwfile=/tmp/pgpassword.txt \
+    "${INITDB_CHECKSUM_ARGS[@]}"
 rm -f /tmp/pgpassword.txt
 
 cd "$PGDATANEW"
 export PGBINOLD PGBINNEW PGDATAOLD PGDATANEW
 
+# pg_upgrade starts temporary postmasters; AIO pg_hba often requires passwords.
+# Use a throwaway trust HBA so the upgrade connections can authenticate.
+TRUST_HBA="/tmp/mamori-pg-upgrade-hba-trust.conf"
+cat > "$TRUST_HBA" <<'EOF'
+# Temporary HBA for pg_upgrade only
+local   all             all                                     trust
+host    all             all             127.0.0.1/32            trust
+host    all             all             ::1/128                 trust
+EOF
+chown postgres:postgres "$TRUST_HBA"
+chmod 600 "$TRUST_HBA"
+
 CHECK_ARGS=(
-    --old-options "-c config_file=${PGCONFOLD}/postgresql.conf"
-    --new-options "-c config_file=${PGCONFNEW}/postgresql.conf"
+    --old-options "-c config_file=${PGCONFOLD}/postgresql.conf -c hba_file=${TRUST_HBA}"
+    --new-options "-c config_file=${PGCONFNEW}/postgresql.conf -c hba_file=${TRUST_HBA}"
 )
 
 echo "Running pg_upgrade --check..."
-runuser -u postgres -- "${PGBINNEW}/pg_upgrade" --check "${CHECK_ARGS[@]}"
+if ! runuser -u postgres -- "${PGBINNEW}/pg_upgrade" --check "${CHECK_ARGS[@]}"; then
+    echo "ERROR: pg_upgrade --check failed; removing incomplete ${PGDATANEW}" >&2
+    rm -rf "$PGDATANEW"
+    exit 1
+fi
 
 if [[ "$CHECK_ONLY" == "1" ]]; then
     echo "Check-only mode: pg_upgrade --check succeeded. Not migrating."

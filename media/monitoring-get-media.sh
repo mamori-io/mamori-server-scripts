@@ -9,7 +9,7 @@
 # Usage:
 #   ./monitoring-get-media.sh
 #   ./monitoring-get-media.sh --dir /tmp
-#   GRAFANA_VERSION=13.2.3 INFLUXDB_VERSION=1.13.1 ./monitoring-get-media.sh --force
+#   GRAFANA_VERSION=13.2.5 INFLUXDB_VERSION=1.13.1 ./monitoring-get-media.sh --force
 #
 # Then on the air-gapped host:
 #   sudo ./update-monitoring-in-container.sh --media=/path/to/mamori-monitoring-....tgz
@@ -17,7 +17,7 @@
 #
 set -euo pipefail
 
-GRAFANA_VERSION="${GRAFANA_VERSION:-13.2.3}"
+GRAFANA_VERSION="${GRAFANA_VERSION:-13.2.5}"
 INFLUXDB_VERSION="${INFLUXDB_VERSION:-1.13.1}"
 ARCH="amd64"
 OUT_DIR="$(pwd)"
@@ -43,7 +43,7 @@ Options:
   -h, --help
 
 Versions (env, optional):
-  GRAFANA_VERSION     Default: 13.2.3
+  GRAFANA_VERSION     Default: 13.2.5
   INFLUXDB_VERSION    Default: 1.13.1
 
 Examples:

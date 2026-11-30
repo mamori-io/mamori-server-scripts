@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Upgrade Grafana (13.2.3) and InfluxDB (1.13.1) inside a running mamori AIO container.
+# Upgrade Grafana (13.2.5) and InfluxDB (1.13.1) inside a running mamori AIO container.
 # Binaries live on Docker volumes, so recreating the image alone does not upgrade them.
 #
 # Connected (container reaches the Mamori mirror or upstream):
@@ -18,7 +18,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTAINER="${MAMORI_CONTAINER:-mamori}"
 TARGET="both"
 MEDIA_FILE=""
-GRAFANA_VERSION="${GRAFANA_VERSION:-13.2.3}"
+GRAFANA_VERSION="${GRAFANA_VERSION:-13.2.5}"
 INFLUXDB_VERSION="${INFLUXDB_VERSION:-1.13.1}"
 INNER_MEDIA_DIR="/tmp/mamori-monitoring-media"
 GRAFANA_TGZ_INNER=""

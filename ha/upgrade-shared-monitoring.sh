@@ -8,7 +8,7 @@
 #   2) sudo ./upgrade-shared-monitoring.sh
 #        → upgrades using that profile (refuses to run without it)
 #
-# Target versions: Grafana Enterprise 13.2.3, InfluxDB OSS 1.13.1
+# Target versions: Grafana Enterprise 13.2.5, InfluxDB OSS 1.13.1
 #
 # Usage (on the shared-services / monitoring host as root):
 #   ./upgrade-shared-monitoring.sh --verify
@@ -25,7 +25,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-GRAFANA_VERSION="${GRAFANA_VERSION:-13.2.3}"
+GRAFANA_VERSION="${GRAFANA_VERSION:-13.2.5}"
 INFLUXDB_VERSION="${INFLUXDB_VERSION:-1.13.1}"
 
 GRAFANA_URL="https://dl.grafana.com/enterprise/release/grafana-enterprise-${GRAFANA_VERSION}.linux-amd64.tar.gz"

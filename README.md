@@ -46,7 +46,7 @@ Never store it in a host env file under this repo.
 
 ## Monitoring stack (Grafana / InfluxDB)
 
-Pinned for packaging: **Grafana Enterprise 13.2.3**, **InfluxDB OSS 1.13.1**.
+Pinned for packaging: **Grafana Enterprise 13.2.5**, **InfluxDB OSS 1.13.1**.
 
 AIO containers mount Grafana and InfluxDB on named volumes, so upgrading the
 image alone does not replace those binaries. The container name defaults to
@@ -70,10 +70,10 @@ cd media
 
 # air-gapped Mamori host
 cd media
-sudo ./update-monitoring-in-container.sh --media=/tmp/mamori-monitoring-grafana-13.2.3-influxdb-1.13.1-linux-amd64.tgz
+sudo ./update-monitoring-in-container.sh --media=/tmp/mamori-monitoring-grafana-13.2.5-influxdb-1.13.1-linux-amd64.tgz
 ```
 
-`--media` and `--media-file` are the same flag. The tarball must be `MEDIA_TYPE=mamori-monitoring` for Grafana 13.2.3 and InfluxDB 1.13.1.
+`--media` and `--media-file` are the same flag. The tarball must be `MEDIA_TYPE=mamori-monitoring` for Grafana 13.2.5 and InfluxDB 1.13.1.
 
 A clean install can crash-loop Grafana 13 (`missing configuration for current encryption provider misconfigured`) and leak plugin processes until the container cannot fork. Packaged `defaults.ini` must stay; Mamori overlays go in `conf/custom.ini`. Nginx must 301 `/monitor` to `/monitor/` or the Monitor menu hits Phoenix (`Invalid URL`).
 
@@ -127,6 +127,14 @@ Notes:
   upgrade next in the same maintenance window.
 - Helper pieces: `lib/aio-pg-version.sh`, `media/aio-pg-upgrade-helper/`,
   `media/config/pg18_conf.tgz`.
+- The helper `migrate.sh` / image handle common AIO pitfalls:
+  - **Checksums:** `initdb` matches the old cluster (`--no-data-checksums` or
+    `--data-checksums` from `pg_controldata`).
+  - **Locale:** helper image generates `en_US.UTF-8` so old `postgresql.conf`
+    `lc_*` settings load.
+  - **Auth:** temporary trust HBA for `pg_upgrade` postmasters (AIO `pg_hba`
+    often requires passwords).
+  - Failed `--check` / dry-run removes the incomplete `18/main` data dir.
 
 HA Postgres is separate (`ha/install-ha-postgres.sh`, official `postgres:18`).
 

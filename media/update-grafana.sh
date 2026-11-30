@@ -4,7 +4,7 @@
 # GRAFANA_TGZ, when set to an existing file, is extracted instead of downloading.
 set -e
 
-GRAFANA_VERSION="${GRAFANA_VERSION:-13.2.3}"
+GRAFANA_VERSION="${GRAFANA_VERSION:-13.2.5}"
 GRAFANA_EXTRACT_DIR="grafana-${GRAFANA_VERSION}"
 GRAFANA_URL="${GRAFANA_DOWNLOAD_URL:-https://dl.grafana.com/enterprise/release/grafana-enterprise-${GRAFANA_VERSION}.linux-amd64.tar.gz}"
 GRAFANA_MIRROR="${GRAFANA_MIRROR_URL:-https://mamori-io.sgp1.digitaloceanspaces.com/install-media/monitoring/grafana-enterprise-${GRAFANA_VERSION}.linux-amd64.tar.gz}"
