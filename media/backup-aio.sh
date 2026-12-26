@@ -129,6 +129,21 @@ for line in "${VOLUME_LINES[@]}"; do
         sh -c "cd ${vol_dest} && tar zcvf /backups/${vol_name}.tgz ."
 done
 
+# The seal is encrypted, but losing it loses every sealed secret. Keep the passphrase separately.
+if $DOCKER exec "$CONTAINER_NAME" test -f /opt/mamori/var/agent/seal.json 2>/dev/null \
+    || $DOCKER exec "$CONTAINER_NAME" test -f /var/lib/mamori-agent/seal.json 2>/dev/null; then
+    echo "Copying mamori-agent seal files ..."
+    $DOCKER exec "$CONTAINER_NAME" bash -c '
+        if [ -f /opt/mamori/var/agent/seal.json ]; then
+            tar -C /opt/mamori/var/agent -cf - seal.json secrets.enc
+        elif [ -f /var/lib/mamori-agent/seal.json ]; then
+            tar -C /var/lib/mamori-agent -cf - seal.json secrets.enc
+        fi
+    ' > "$OUTPUT_DIR/mamori-agent-seal.tar"
+    chmod 600 "$OUTPUT_DIR/mamori-agent-seal.tar"
+    echo "Seal files saved as mamori-agent-seal.tar. Keep the unseal passphrase somewhere separate; the backup cannot open the seal without it."
+fi
+
 echo "Saving helper image $HELPER_IMAGE ..."
 $DOCKER image save "$HELPER_IMAGE" | gzip > "$OUTPUT_DIR/${HELPER_IMAGE}.tgz"
 

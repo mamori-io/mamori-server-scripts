@@ -28,6 +28,8 @@ Install helpers:
 - `media/validate-install.sh` — ports, disk, Docker/Podman, hostname, timezone (list/set), swap (optional add); reports whether install will prompt for portal root (Ubuntu and Red Hat)
 - `media/install-*.sh` — prompt for (or use exported) `MAMORI_ROOT_PASSWORD` on first create/start, then scrub it from the container
 - `media/install-*.sh` and `media/upgrade-*.sh` — `--shm-size` defaults from host RAM; override with `--shm-size` (for example `--shm-size 1g`)
+- `media/harden-aio.sh` — after a normal AIO upgrade, init the agent on the running container, restart, then unseal
+- `ha/harden-ha.sh` — HA hardening order: Postgres check, manager init, node restart, manager unseal
 - `media/upgrade-aio-postgres-to-18.sh` — migrate AIO Postgres volumes 14→18 before a Mamori PG18 bundle upgrade
 - `media/upgrade-*.sh --validate` — require on-disk AIO Postgres major to match the bundle (18)
 - `ha/validate-new-node.sh` — without `--env-file` = first node (install will prompt); with `--env-file` = additional node
@@ -118,6 +120,15 @@ bash upgrade-dockerhub.sh              # or: bash upgrade-file.sh
 bash upgrade-aio-postgres-to-18.sh --prune-old
 ```
 
+A normal AIO upgrade recreates and starts the container. Hub, DM, and Postgres come up unhardened, and the login page shows that warning. Hardening is a separate step:
+
+```bash
+cd media
+bash harden-aio.sh
+```
+
+That runs `mamori-agent init` on the live container, `docker stop` / `docker start`, then `mamori-agent unseal`. HA uses `ha/harden-ha.sh` for the host-by-host order.
+
 Notes:
 
 - `upgrade-dockerhub.sh` / `upgrade-file.sh` **always** gate on Postgres major
@@ -184,6 +195,12 @@ bash restore.sh
 
 Then run the normal AIO install (`media/install-*.sh`) so the `mamori`
 container is created against the restored volumes.
+
+If the source server uses mamori-agent, `backup-aio.sh` also writes
+`mamori-agent-seal.tar` (`seal.json` and `secrets.enc`). Those files are
+encrypted. Restore them to `/opt/mamori/var/agent` inside the container before
+starting the agent. The unseal passphrase is not in the backup; keep it
+separately. Without the seal and the passphrase, sealed data cannot be opened.
 
 ## Host firewall
 

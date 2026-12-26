@@ -7,6 +7,15 @@ Docs: [HA install](https://doc.mamori.io/050-installation/ha-install).
 
 Each script accepts `-h` / `--help`.
 
+## Hardening after upgrade
+
+A normal HA node upgrade leaves Hub and DM running unhardened. Hardening is a separate step. See `harden-ha.sh`:
+
+1. `harden-ha-postgres.sh` on the Postgres host
+2. `harden-ha-manager.sh` on the gateway
+3. `harden-ha-node.sh` on each app node
+4. Unseal the manager on the gateway
+
 ## Shared Postgres (Postgres box)
 
 ### install-ha-postgres.sh

@@ -113,3 +113,6 @@ sudo docker start mamori
 
 sudo docker rm mamori-$NOW
 sudo docker rmi `sudo docker image ls -a | grep mamori-old | awk '{print $3}'`
+
+echo "Upgrade finished. This server is running and not yet hardened."
+echo "Next: bash ${SCRIPT_DIR}/harden-aio.sh"

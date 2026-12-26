@@ -99,18 +99,25 @@ if [[ ! -f postgresql.conf ]]; then
     fi
 fi
 
-PGPASSWORD="$(awk '{ sub(/\r$/,""); print }' /opt/mamori/var/derby.properties \
-    | awk -F '=' '/rms.password=(.)/{print $2}')"
-if [[ -z "$PGPASSWORD" ]]; then
-    echo "ERROR: could not read rms.password from /opt/mamori/var/derby.properties" >&2
-    exit 1
+AGENT_MODE=0
+if grep -q '^mamori.agent.enabled=true' /opt/mamori/var/derby.properties 2>/dev/null \
+    || ! grep -q '^mamori.rms.password=.' /opt/mamori/var/derby.properties 2>/dev/null; then
+    AGENT_MODE=1
 fi
 
 chown -R postgres:postgres /var/lib/postgresql /etc/postgresql
 
-echo "$PGPASSWORD" > /tmp/pgpassword.txt
-chown postgres:postgres /tmp/pgpassword.txt
-chmod 600 /tmp/pgpassword.txt
+if [[ "$AGENT_MODE" != "1" ]]; then
+    PGPASSWORD="$(awk '{ sub(/\r$/,""); print }' /opt/mamori/var/derby.properties \
+        | awk -F '=' '/rms.password=(.)/{print $2}')"
+    if [[ -z "$PGPASSWORD" ]]; then
+        echo "ERROR: could not read rms.password from /opt/mamori/var/derby.properties" >&2
+        exit 1
+    fi
+    echo "$PGPASSWORD" > /tmp/pgpassword.txt
+    chown postgres:postgres /tmp/pgpassword.txt
+    chmod 600 /tmp/pgpassword.txt
+fi
 
 # pg_upgrade requires the new cluster to match the old cluster's data-checksum setting.
 checksum_ver="$("${PGBINOLD}/pg_controldata" "$PGDATAOLD" 2>/dev/null \
@@ -122,10 +129,16 @@ fi
 echo "Old cluster data page checksum version: ${checksum_ver:-unknown}; initdb ${INITDB_CHECKSUM_ARGS[*]}"
 
 echo "Initializing new Postgres ${PG_VERSION} cluster..."
-runuser -u postgres -- "${PGBINNEW}/initdb" \
-    -D "$PGDATANEW" -A md5 --pwfile=/tmp/pgpassword.txt \
-    "${INITDB_CHECKSUM_ARGS[@]}"
-rm -f /tmp/pgpassword.txt
+if [[ "$AGENT_MODE" == "1" ]]; then
+    runuser -u postgres -- "${PGBINNEW}/initdb" \
+        -D "$PGDATANEW" --auth-local=peer --auth-host=scram-sha-256 \
+        "${INITDB_CHECKSUM_ARGS[@]}"
+else
+    runuser -u postgres -- "${PGBINNEW}/initdb" \
+        -D "$PGDATANEW" -A md5 --pwfile=/tmp/pgpassword.txt \
+        "${INITDB_CHECKSUM_ARGS[@]}"
+    rm -f /tmp/pgpassword.txt
+fi
 
 cd "$PGDATANEW"
 export PGBINOLD PGBINNEW PGDATAOLD PGDATANEW

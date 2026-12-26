@@ -64,12 +64,19 @@ aio_pg_running_major() {
     fi
 
     ver="$($docker exec "$container" bash -c '
-        export PGPASSWORD
-        PGPASSWORD=$(awk "{ sub(/\r$/,\"\"); print }" /opt/mamori/var/derby.properties 2>/dev/null \
-            | awk -F "=" "/rms.password=(.)/{print \$2}")
-        psql -h 127.0.0.1 -p 54321 -U postgres -d postgres -Atqc "SHOW server_version_num" 2>/dev/null \
-            || psql -p 54321 -U postgres -d postgres -Atqc "SHOW server_version_num" 2>/dev/null \
-            || true
+        if grep -q "^mamori.agent.enabled=true" /opt/mamori/var/derby.properties 2>/dev/null \
+            || ! grep -q "^mamori.rms.password=" /opt/mamori/var/derby.properties 2>/dev/null; then
+            chpst -u postgres psql -h /var/run/postgresql -p 54321 -U postgres -d postgres -Atqc "SHOW server_version_num" 2>/dev/null \
+                || runuser -u postgres -- psql -h /var/run/postgresql -p 54321 -U postgres -d postgres -Atqc "SHOW server_version_num" 2>/dev/null \
+                || true
+        else
+            export PGPASSWORD
+            PGPASSWORD=$(awk "{ sub(/\r$/,\"\"); print }" /opt/mamori/var/derby.properties 2>/dev/null \
+                | awk -F "=" "/rms.password=(.)/{print \$2}")
+            psql -h 127.0.0.1 -p 54321 -U postgres -d postgres -Atqc "SHOW server_version_num" 2>/dev/null \
+                || psql -p 54321 -U postgres -d postgres -Atqc "SHOW server_version_num" 2>/dev/null \
+                || true
+        fi
     ' 2>/dev/null || true)"
 
     if [[ ! "$ver" =~ ^[0-9]+$ ]]; then

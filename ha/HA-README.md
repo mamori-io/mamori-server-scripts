@@ -9,6 +9,8 @@ cd mamori-server-scripts/ha
 
 Docs: [HA install](https://doc.mamori.io/050-installation/ha-install).
 
+After a normal HA upgrade the nodes are up and unhardened. Run `bash harden-ha.sh` for the hardening order.
+
 ## Servers and services
 
 Two front-door topologies are supported. Shared pieces (Postgres, app nodes, Grafana/Influx) are the same; Mosquitto and LB software differ.
