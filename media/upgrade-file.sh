@@ -24,13 +24,13 @@ Usage: upgrade-file.sh [options]
 Upgrade Mamori AIO from local mamori_mon_docker.tgz.
 
 Options:
-  --validate           Only check that AIO Postgres major matches this bundle;
-                       do not upgrade
+  --validate           Only check AIO Postgres major against this bundle;
+                       do not upgrade. A 14 vs 18 mismatch is a warning.
   --shm-size <size>    Container shared memory (default: from host RAM)
   -h, --help           Show this help
 
-Postgres major must already match the bundle (18) before upgrade. If you are
-still on 14, run upgrade-aio-postgres-to-18.sh first.
+If Postgres is still 14 and the bundle expects 18, the upgrade warns and continues.
+Migrate first with upgrade-aio-postgres-to-18.sh when you want the volumes on 18.
 EOF
 }
 

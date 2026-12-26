@@ -112,8 +112,10 @@ aio_pg_volume_path_exists() {
     $docker run --rm --volumes-from "$container" ubuntu:noble test -e "$relpath" >/dev/null 2>&1
 }
 
-# Require on-disk AIO PG major to match the bundle. Exit message to stderr on mismatch.
-# Returns 0 on match, 1 on mismatch / undetectable.
+# Check on-disk AIO PG major against the bundle.
+# A 14 vs 18 mismatch is a warning and still returns 0 so the Mamori upgrade can continue.
+# Other mismatches and an undetectable version still fail.
+# Returns 0 on match or a 14/18 warning, 1 on other mismatch / undetectable.
 aio_pg_require_bundle_major() {
     local expected="${1:-$MAMORI_AIO_BUNDLE_PG_MAJOR}"
     local current=""
@@ -129,12 +131,14 @@ aio_pg_require_bundle_major() {
     fi
 
     if [[ "$current" != "$expected" ]]; then
-        echo "ERROR: AIO PostgreSQL major is $current; this Mamori bundle requires $expected" >&2
         if [[ "$current" == "14" && "$expected" == "18" ]]; then
-            echo "       Run: bash upgrade-aio-postgres-to-18.sh" >&2
-            echo "       Then re-run this upgrade (do not start the old PG14-only image after migrate)." >&2
+            echo "WARNING: AIO PostgreSQL major is $current; this Mamori bundle expects $expected" >&2
+            echo "         Continuing the upgrade. To migrate first: bash upgrade-aio-postgres-to-18.sh" >&2
+            echo "         After a migrate, do not start the old PG14-only image." >&2
+        else
+            echo "ERROR: AIO PostgreSQL major is $current; this Mamori bundle requires $expected" >&2
+            return 1
         fi
-        return 1
     fi
 
     # If both 14 and 18 data dirs exist, require the migrate completion marker so a
@@ -157,6 +161,8 @@ aio_pg_require_bundle_major() {
         fi
     fi
 
-    echo "AIO PostgreSQL major $current matches bundle expectation ($expected)"
+    if [[ "$current" == "$expected" ]]; then
+        echo "AIO PostgreSQL major $current matches bundle expectation ($expected)"
+    fi
     return 0
 }

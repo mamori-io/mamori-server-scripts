@@ -31,7 +31,7 @@ Install helpers:
 - `media/harden-aio.sh` — after a normal AIO upgrade, init the agent on the running container, restart, then unseal
 - `ha/harden-ha.sh` — HA hardening order: Postgres check, manager init, node restart, manager unseal
 - `media/upgrade-aio-postgres-to-18.sh` — migrate AIO Postgres volumes 14→18 before a Mamori PG18 bundle upgrade
-- `media/upgrade-*.sh --validate` — require on-disk AIO Postgres major to match the bundle (18)
+- `media/upgrade-*.sh --validate` — check on-disk AIO Postgres major against the bundle (18); a 14 vs 18 mismatch is a warning
 - `ha/validate-new-node.sh` — without `--env-file` = first node (install will prompt); with `--env-file` = additional node
 - `ha/install-ha-node.sh` / `ha/start-ha-node.sh` — no `--env-file` prompts for PG_* + portal root; `--env-file` never prompts; joining nodes get `DERBY_USER_ROOT` via extract/join; scrub after first boot
 
@@ -102,9 +102,9 @@ Image rebuilds (CI / docker tree) download media via
 ## AIO PostgreSQL 18 (new installs and upgrades)
 
 New all-in-one Mamori images bundle **PostgreSQL 18** (port **54321**). A normal
-Mamori image upgrade recreates the container but **keeps** the Postgres volumes,
-so existing AIO sites on PostgreSQL 14 must migrate the data directory **before**
-upgrading Mamori to a PG18-only bundle.
+Mamori image upgrade recreates the container but **keeps** the Postgres volumes.
+If the volume is still PostgreSQL 14, the upgrade scripts warn and continue.
+Migrate the data directory first when the new image is PG18-only.
 
 ```bash
 cd media
@@ -112,7 +112,8 @@ cd media
 bash upgrade-aio-postgres-to-18.sh
 # optional: bash upgrade-aio-postgres-to-18.sh --dry-run
 
-# 2) Confirm on-disk PG major matches the bundle, then upgrade Mamori
+# 2) Check on-disk PG major, then upgrade Mamori
+#    --validate warns (and still succeeds) if the volume is still 14
 bash upgrade-dockerhub.sh --validate   # or: bash upgrade-file.sh --validate
 bash upgrade-dockerhub.sh              # or: bash upgrade-file.sh
 
@@ -131,8 +132,10 @@ That runs `mamori-agent init` on the live container, `docker stop` / `docker sta
 
 Notes:
 
-- `upgrade-dockerhub.sh` / `upgrade-file.sh` **always** gate on Postgres major
-  (bundle expects **18**). `--validate` runs that check without upgrading.
+- `upgrade-dockerhub.sh` / `upgrade-file.sh` check Postgres major
+  (bundle expects **18**). A 14 vs 18 mismatch is a warning and the upgrade
+  continues. Other mismatches still stop the upgrade. `--validate` runs that
+  check without upgrading.
 - After a successful PG migrate, leave the old PG14-only Mamori container
   **stopped**. Do not start it against the migrated volumes; run the Mamori
   upgrade next in the same maintenance window.
