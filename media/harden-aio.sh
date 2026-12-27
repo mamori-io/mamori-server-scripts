@@ -115,7 +115,8 @@ agent_ready_or_sealed() {
 agent_unsealed() {
     local state
     state="$(harden_agent_state "$(harden_agent_status_json "$DOCKER" "$CONTAINER_NAME")")"
-    [[ "$state" == "READY" || "$state" == "ready" ]]
+    # The agent reports UNSEALED after a successful unseal. READY is the per-service state.
+    [[ "$state" == "UNSEALED" || "$state" == "unsealed" || "$state" == "READY" || "$state" == "ready" ]]
 }
 
 hub_sealed_or_ready() {
@@ -141,8 +142,16 @@ ensure_seal_readable() {
     fi
 }
 
+# Hub and DM are up when mamori-agent reports both READY.
+# The all-in-one image has no /etc/service/health-check.
 health_ok() {
-    $DOCKER exec "$CONTAINER_NAME" /etc/service/health-check/run >/dev/null 2>&1
+    local status
+    status="$($DOCKER exec "$CONTAINER_NAME" "$AGENT_BIN" status 2>/dev/null)" || return 1
+    printf '%s\n' "$status" | awk '
+        $1 == "hub" && ($2 == "READY" || $2 == "ready") { hub = 1 }
+        $1 == "dm" && ($2 == "READY" || $2 == "ready") { dm = 1 }
+        END { exit !(hub && dm) }
+    '
 }
 
 CONTAINER_PASS_FILE=""

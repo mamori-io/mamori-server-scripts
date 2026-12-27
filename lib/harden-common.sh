@@ -39,5 +39,6 @@ harden_agent_status_json() {
 
 harden_agent_state() {
     local json="$1"
-    printf '%s' "$json" | sed -n 's/.*"state":"\([^"]*\)".*/\1/p' | head -n1
+    # The first "state" is the agent. Later ones are per-service (hub, dm, ...).
+    printf '%s' "$json" | grep -o '"state":"[^"]*"' | head -n1 | sed 's/"state":"//;s/"$//'
 }
