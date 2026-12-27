@@ -103,10 +103,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$PG_HOST" ]] || harden_die "--pg-host is required"
-[[ -x "$AGENT_BIN" ]] || harden_die "${AGENT_BIN} is not installed on this gateway"
+[[ -x "$AGENT_BIN" ]] || harden_die "mamori-agent is not installed on this gateway"
 
 if ! "$AGENT_BIN" init --help >/dev/null 2>&1; then
-    harden_die "${AGENT_BIN} does not support init"
+    harden_die "mamori-agent does not support init"
 fi
 
 INIT_ARGS=(init --mode manager --dir "$SEAL_DIR" --pg-conn "host=${PG_HOST} port=${PG_PORT} user=${PG_USER} dbname=postgres")
@@ -134,7 +134,7 @@ if [[ -z "$PASSPHRASE_FILE" && ! -t 0 ]]; then
 fi
 
 if [[ -f "${SEAL_DIR}/seal.json" ]]; then
-    echo "Manager seal already exists in ${SEAL_DIR}."
+    echo "The manager seal already exists."
 else
     echo "Initialising the HA manager seal..."
     "$AGENT_BIN" "${INIT_ARGS[@]}"
@@ -143,6 +143,6 @@ fi
 echo "Manager seal is ready."
 echo "Next:"
 echo "  1. On each app node: bash harden-ha-node.sh"
-echo "  2. On this gateway:  ${AGENT_BIN} serve --mode manager --dir ${SEAL_DIR}"
-echo "  3. On this gateway:  ${AGENT_BIN} unseal"
+echo "  2. On this gateway:  mamori-agent serve --mode manager"
+echo "  3. On this gateway:  mamori-agent unseal"
 echo "Node mode and manager-to-node push must be available in mamori-agent before unseal can start the nodes."

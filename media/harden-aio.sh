@@ -96,7 +96,7 @@ if ! harden_container_running "$DOCKER" "$CONTAINER_NAME"; then
 fi
 
 $DOCKER exec "$CONTAINER_NAME" test -x "$AGENT_BIN" \
-    || harden_die "${AGENT_BIN} is not installed in ${CONTAINER_NAME}"
+    || harden_die "mamori-agent is not installed in ${CONTAINER_NAME}"
 
 agent_enabled() {
     $DOCKER exec "$CONTAINER_NAME" grep -q '^mamori.agent.enabled=true' "$PROPS_FILE" 2>/dev/null
@@ -133,12 +133,10 @@ ensure_seal_readable() {
     if seal_readable_by_agent; then
         return 0
     fi
-    echo "Seal files are not readable by mamoriagent after restart; repairing permissions..."
-    $DOCKER exec "$CONTAINER_NAME" ls -la "$SEAL_DIR" || true
+    echo "The seal file and the sealed secrets are not readable by mamoriagent after restart; repairing permissions..."
     $DOCKER exec "$CONTAINER_NAME" "$AGENT_BIN" init --fix-modes --mode aio --dir "$SEAL_DIR" --props "$PROPS_FILE"
     if ! seal_readable_by_agent; then
-        $DOCKER exec "$CONTAINER_NAME" ls -la "$SEAL_DIR" || true
-        harden_die "mamoriagent still cannot read ${SEAL_DIR}/seal.json after repairing permissions"
+        harden_die "mamoriagent still cannot read the seal file after repairing permissions"
     fi
 }
 
@@ -232,11 +230,11 @@ else
     echo "Unsealing ${CONTAINER_NAME}..."
     if [[ -n "$PASSPHRASE_FILE" ]]; then
         if ! $DOCKER exec -i "$CONTAINER_NAME" "$AGENT_BIN" "${UNSEAL_ARGS[@]}"; then
-            harden_die "unseal failed. The agent is still sealed. Check the error above; a permission error means mamoriagent cannot read ${SEAL_DIR}/seal.json. A wrong-passphrase error means the typed passphrase did not open the seal."
+            harden_die "unseal failed. The agent is still sealed. Check the error above; a permission error means mamoriagent cannot read the seal file. A wrong-passphrase error means the typed passphrase did not open the seal."
         fi
     else
         if ! $DOCKER exec -it "$CONTAINER_NAME" "$AGENT_BIN" "${UNSEAL_ARGS[@]}"; then
-            harden_die "unseal failed. The agent is still sealed. Check the error above; a permission error means mamoriagent cannot read ${SEAL_DIR}/seal.json. A wrong-passphrase error means the typed passphrase did not open the seal."
+            harden_die "unseal failed. The agent is still sealed. Check the error above; a permission error means mamoriagent cannot read the seal file. A wrong-passphrase error means the typed passphrase did not open the seal."
         fi
     fi
 fi
