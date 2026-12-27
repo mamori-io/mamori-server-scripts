@@ -12,6 +12,8 @@ source "$SCRIPT_DIR/../lib/ensure-host-timezone.sh"
 source "$SCRIPT_DIR/../lib/mamori-shm-size.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../lib/aio-pg-version.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/../lib/harden-common.sh"
 
 DOCKER="${DOCKER:-sudo docker}"
 CONTAINER_NAME="${CONTAINER_NAME:-mamori}"
@@ -113,5 +115,5 @@ sudo docker start mamori
 sudo docker rm mamori-$NOW
 sudo docker rmi `sudo docker image ls -a | grep mamori-old | awk '{print $3}'`
 
-echo "Upgrade finished. This server is running and not yet hardened."
-echo "Next: bash ${SCRIPT_DIR}/harden-aio.sh"
+echo "Upgrade finished."
+harden_remind_after_aio_upgrade "$DOCKER" "$CONTAINER_NAME" "$SCRIPT_DIR"

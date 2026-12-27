@@ -119,7 +119,7 @@ bash upgrade-dockerhub.sh              # or: bash upgrade-file.sh
 bash upgrade-aio-postgres-to-18.sh --prune-old
 ```
 
-A normal AIO upgrade recreates and starts the container. Hub, DM, and Postgres come up unhardened, and the login page shows that warning. Hardening is a separate step:
+A normal AIO upgrade recreates and starts the container. Hub, DM, and Postgres come up unhardened, and the login page shows that warning. If the server is not already hardened, the upgrade prints `####### STEPS TO HARDEN #######` and the command to run. Hardening is a separate step:
 
 ```bash
 cd media
