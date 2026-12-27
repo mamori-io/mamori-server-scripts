@@ -25,12 +25,11 @@ Upgrade Mamori AIO from Docker Hub (iomamori/mamori-all-in-one:latest).
 
 Options:
   --validate           Only check AIO Postgres major against this bundle;
-                       do not upgrade. A 14 vs 18 mismatch is a warning.
+                       do not upgrade
   --shm-size <size>    Container shared memory (default: from host RAM)
   -h, --help           Show this help
 
-If Postgres is still 14 and the bundle expects 18, the upgrade warns and continues.
-Migrate first with upgrade-aio-postgres-to-18.sh when you want the volumes on 18.
+Migrate volumes with upgrade-aio-postgres-to-18.sh when you want them on 18.
 EOF
 }
 
@@ -66,7 +65,7 @@ if [[ "$VALIDATE_ONLY" -eq 1 ]]; then
     exit $?
 fi
 
-# Warn on a 14 vs 18 mismatch; other major mismatches still stop the upgrade.
+# A 14 vs 18 mismatch continues; other major mismatches stop the upgrade.
 aio_pg_require_bundle_major "$MAMORI_AIO_BUNDLE_PG_MAJOR" || exit 1
 
 mamori_shm_size_resolve || exit 1

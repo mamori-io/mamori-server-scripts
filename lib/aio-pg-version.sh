@@ -113,13 +113,12 @@ aio_pg_volume_path_exists() {
 }
 
 # Check on-disk AIO PG major against the bundle.
-# A 14 vs 18 mismatch is a warning and still returns 0 so the Mamori upgrade can continue.
+# A 14 vs 18 mismatch still returns 0 so the Mamori upgrade can continue.
 # Other mismatches and an undetectable version still fail.
-# Returns 0 on match or a 14/18 warning, 1 on other mismatch / undetectable.
+# Returns 0 on match or a 14/18 mismatch, 1 on other mismatch / undetectable.
 aio_pg_require_bundle_major() {
     local expected="${1:-$MAMORI_AIO_BUNDLE_PG_MAJOR}"
     local current=""
-    local running=""
 
     if ! current="$(aio_pg_ondisk_major)"; then
         if ! current="$(aio_pg_running_major)"; then
@@ -131,11 +130,8 @@ aio_pg_require_bundle_major() {
     fi
 
     if [[ "$current" != "$expected" ]]; then
-        if [[ "$current" == "14" && "$expected" == "18" ]]; then
-            echo "WARNING: AIO PostgreSQL major is $current; this Mamori bundle expects $expected" >&2
-            echo "         Continuing the upgrade. To migrate first: bash upgrade-aio-postgres-to-18.sh" >&2
-            echo "         After a migrate, do not start the old PG14-only image." >&2
-        else
+        # 14 vs 18 is allowed to continue; the PG18 migrate is a separate step.
+        if [[ "$current" != "14" || "$expected" != "18" ]]; then
             echo "ERROR: AIO PostgreSQL major is $current; this Mamori bundle requires $expected" >&2
             return 1
         fi
@@ -150,14 +146,6 @@ aio_pg_require_bundle_major() {
             echo "       Incomplete migrate? Fix or remove /var/lib/postgresql/18/main after backup," >&2
             echo "       then re-run: bash upgrade-aio-postgres-to-18.sh" >&2
             return 1
-        fi
-    fi
-
-    # Warn if an old image is still serving a lower major while 18 data exists.
-    if running="$(aio_pg_running_major 2>/dev/null)"; then
-        if [[ "$running" != "$expected" ]]; then
-            echo "WARNING: on-disk Postgres is $current but the running server reports $running" >&2
-            echo "         Stop the old container before/during Mamori upgrade; do not keep serving $running." >&2
         fi
     fi
 
