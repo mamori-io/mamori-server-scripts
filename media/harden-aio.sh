@@ -10,6 +10,8 @@
 #
 set -euo pipefail
 
+echo "Hardening script starting $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../lib/harden-common.sh"
@@ -116,6 +118,29 @@ agent_unsealed() {
     [[ "$state" == "READY" || "$state" == "ready" ]]
 }
 
+hub_sealed_or_ready() {
+    $DOCKER exec "$CONTAINER_NAME" "$AGENT_BIN" status 2>/dev/null \
+        | awk '$1 == "hub" && ($2 == "SEALED" || $2 == "sealed" || $2 == "READY" || $2 == "ready") { found = 1 } END { exit !found }'
+}
+
+seal_readable_by_agent() {
+    $DOCKER exec -u mamoriagent "$CONTAINER_NAME" test -r "${SEAL_DIR}/seal.json" \
+        && $DOCKER exec -u mamoriagent "$CONTAINER_NAME" test -r "${SEAL_DIR}/secrets.enc"
+}
+
+ensure_seal_readable() {
+    if seal_readable_by_agent; then
+        return 0
+    fi
+    echo "Seal files are not readable by mamoriagent after restart; repairing permissions..."
+    $DOCKER exec "$CONTAINER_NAME" ls -la "$SEAL_DIR" || true
+    $DOCKER exec "$CONTAINER_NAME" "$AGENT_BIN" init --fix-modes --mode aio --dir "$SEAL_DIR" --props "$PROPS_FILE"
+    if ! seal_readable_by_agent; then
+        $DOCKER exec "$CONTAINER_NAME" ls -la "$SEAL_DIR" || true
+        harden_die "mamoriagent still cannot read ${SEAL_DIR}/seal.json after repairing permissions"
+    fi
+}
+
 health_ok() {
     $DOCKER exec "$CONTAINER_NAME" /etc/service/health-check/run >/dev/null 2>&1
 }
@@ -176,7 +201,7 @@ else
         $DOCKER exec -it "$CONTAINER_NAME" "$AGENT_BIN" "${INIT_ARGS[@]}"
     fi
     $DOCKER exec "$CONTAINER_NAME" chown -R mamoriagent:mamoriagent "$SEAL_DIR"
-    $DOCKER exec "$CONTAINER_NAME" chmod 0700 "$SEAL_DIR"
+    $DOCKER exec "$CONTAINER_NAME" chmod 0750 "$SEAL_DIR"
     $DOCKER exec "$CONTAINER_NAME" chmod 0600 "${SEAL_DIR}/seal.json" "${SEAL_DIR}/secrets.enc"
 fi
 
@@ -187,14 +212,23 @@ $DOCKER start "$CONTAINER_NAME"
 echo "Waiting for the agent to start sealed..."
 harden_wait_until "$WAIT_SECONDS" "sealed agent" agent_ready_or_sealed
 
+echo "Waiting for Hub to start sealed..."
+harden_wait_until "$WAIT_SECONDS" "sealed Hub" hub_sealed_or_ready
+
+ensure_seal_readable
+
 if agent_unsealed; then
     echo "Agent is already unsealed."
 else
     echo "Unsealing ${CONTAINER_NAME}..."
     if [[ -n "$PASSPHRASE_FILE" ]]; then
-        $DOCKER exec -i "$CONTAINER_NAME" "$AGENT_BIN" "${UNSEAL_ARGS[@]}"
+        if ! $DOCKER exec -i "$CONTAINER_NAME" "$AGENT_BIN" "${UNSEAL_ARGS[@]}"; then
+            harden_die "unseal failed. The agent is still sealed. Check the error above; a permission error means mamoriagent cannot read ${SEAL_DIR}/seal.json. A wrong-passphrase error means the typed passphrase did not open the seal."
+        fi
     else
-        $DOCKER exec -it "$CONTAINER_NAME" "$AGENT_BIN" "${UNSEAL_ARGS[@]}"
+        if ! $DOCKER exec -it "$CONTAINER_NAME" "$AGENT_BIN" "${UNSEAL_ARGS[@]}"; then
+            harden_die "unseal failed. The agent is still sealed. Check the error above; a permission error means mamoriagent cannot read ${SEAL_DIR}/seal.json. A wrong-passphrase error means the typed passphrase did not open the seal."
+        fi
     fi
 fi
 
